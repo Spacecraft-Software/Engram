@@ -94,6 +94,15 @@ const NON_MESSAGE_TYPES: &[&str] = &[
     "artifact-comment-monitor",
     // A pointer to the session that resumed this one.
     "continued-in",
+    // Which provider served an API request (`provider`, plus a short
+    // `credential` label, not a secret), with no `message`. Written about once
+    // per request.
+    "api-request-route",
+    // Per-session ledger of plugin tool events (`records` of `tool_name`,
+    // `event_id`, `plugin_id`, plus a `snapshot` flag), with no `message`.
+    // Together with `api-request-route` it made up every `unknown_record` in
+    // a live session on 2026-12-08 (30 and 18 records).
+    "data-flow-records",
 ];
 
 /// Lists this working directory's transcripts, newest first.
@@ -582,6 +591,8 @@ mod tests {
             r#"{"type":"artifact-comment-monitor","sessionId":"s1","v":1,"artifacts":{}}"#,
             r#"{"type":"continued-in","sessionId":"s1","continuedInSessionId":"s2"}"#,
             r#"{"type":"session-owner","accountUuid":"00000000-0000-0000-0000-000000000000","organizationUuid":"00000000-0000-0000-0000-000000000000","sessionId":"s1"}"#,
+            r#"{"type":"api-request-route","provider":"anthropic","credential":"label","sessionId":"s1"}"#,
+            r#"{"type":"data-flow-records","v":1,"sessionId":"s1","records":[{"tool_name":"Bash","event_id":"e1","plugin_id":"p1"}],"snapshot":false}"#,
         ] {
             let (turn, stats) = parse(record, &ReadOptions::default());
             assert!(turn.is_none(), "{record} must not become a turn");
