@@ -2149,11 +2149,19 @@ fn ingest_from_a_readerless_harness_is_exit_2_with_a_fallback() {
     }
 }
 
+/// A bare name (`antigravity-cli`) is a `~/.gemini` root; a dotted
+/// home-relative path (`.config/orca/agy-sessions/<hash>`) is taken as-is.
+fn antigravity_root(home: &Path, root: &str) -> std::path::PathBuf {
+    if root.starts_with('.') {
+        home.join(root)
+    } else {
+        home.join(".gemini").join(root)
+    }
+}
+
 /// Synthetic brain logs only: no developer transcript or summaries DB is copied.
 fn plant_antigravity(home: &Path, root: &str, id: &str, text: &str) -> std::path::PathBuf {
-    let path = home
-        .join(".gemini")
-        .join(root)
+    let path = antigravity_root(home, root)
         .join("brain")
         .join(id)
         .join(".system_generated/logs/transcript.jsonl");
@@ -2163,10 +2171,7 @@ fn plant_antigravity(home: &Path, root: &str, id: &str, text: &str) -> std::path
 }
 
 fn antigravity_summary(home: &Path, root: &str, id: &str, uris: &str, parent: &str, depth: i64) {
-    let path = home
-        .join(".gemini")
-        .join(root)
-        .join("conversation_summaries.db");
+    let path = antigravity_root(home, root).join("conversation_summaries.db");
     std::fs::create_dir_all(path.parent().expect("parent")).expect("root");
     let conn = rusqlite::Connection::open(path).expect("summaries");
     conn.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS conversation_summaries (
@@ -2277,6 +2282,72 @@ fn antigravity_lists_exact_workspaces_and_finds_unattributed_sessions_by_id() {
         .assert()
         .code(3);
     }
+}
+
+/// Orca IDE hosts Antigravity with one root per Orca session, outside
+/// `~/.gemini`. Each carries its own summaries DB; a session there must list
+/// and ingest from its workspace exactly like a standalone one.
+#[test]
+fn antigravity_hosted_by_orca_lists_and_ingests_from_its_own_root() {
+    let tmp = TempDir::new().expect("tempdir");
+    let db = tmp.path().join("test.db");
+    let (home, project) = ingest_fixture(&tmp);
+    let uri = serde_json::json!([format!("file://{}", project.display())]).to_string();
+    let line = antigravity_line(0, "DONE", "orca reply");
+    for (hash, id) in [("aaaa", "orca-old"), ("bbbb", "orca-new")] {
+        let root = format!(".config/orca/agy-sessions/{hash}");
+        plant_antigravity(&home, &root, id, &line);
+        antigravity_summary(&home, &root, id, &uri, "", 0);
+    }
+    // Orca copies the CLI summaries into each root; a row with no brain
+    // directory beside it must not surface as a session.
+    antigravity_summary(
+        &home,
+        ".config/orca/agy-sessions/bbbb",
+        "copied-row",
+        &uri,
+        "",
+        0,
+    );
+    let assert = ingest(
+        &db,
+        &home,
+        &project,
+        &["--harness", "antigravity", "--list"],
+    )
+    .assert()
+    .success();
+    let json = parse_single_line_json(&assert.get_output().stdout);
+    let sessions = json["data"]["sessions"].as_array().expect("sessions");
+    assert_eq!(sessions.len(), 2, "{json}");
+    // Detection alone (no `--harness`) must find Orca-only installs too.
+    let assert = ingest(&db, &home, &project, &["--list"]).assert().success();
+    let json = parse_single_line_json(&assert.get_output().stdout);
+    let row = json["data"]["harnesses"]
+        .as_array()
+        .expect("harnesses")
+        .iter()
+        .find(|h| h["name"] == "antigravity")
+        .cloned()
+        .expect("antigravity row");
+    assert_eq!(row["present"], true, "{row}");
+    let assert = ingest(
+        &db,
+        &home,
+        &project,
+        &[
+            "--harness",
+            "antigravity",
+            "--session",
+            "orca-new",
+            "--scope",
+            "orca",
+        ],
+    )
+    .assert()
+    .success();
+    let json = parse_single_line_json(&assert.get_output().stdout);
+    assert_eq!(json["data"]["inserted"], 1, "{json}");
 }
 
 #[test]
