@@ -3,7 +3,9 @@
 //! Reader for Antigravity's brain JSONL transcripts.
 //!
 //! CLI, legacy and IDE brains each hold `<id>/.system_generated/logs/transcript.jsonl`.
-//! Only those three roots are scanned; backup siblings and protobuf stores are
+//! So does every per-session root the Orca IDE creates for the Antigravity it
+//! hosts (`~/.config/orca/agy-sessions/<hash>/brain`, same layout, own
+//! summaries DB). Only those roots are scanned; backup siblings and protobuf stores are
 //! deliberately outside this format. Workspace attribution comes from each
 //! root's sibling `conversation_summaries.db`, opened read-only with a short
 //! busy timeout because the harness may still be running. Missing attribution
@@ -41,6 +43,11 @@ const ROOTS: &[&str] = &[
     ".gemini/antigravity/brain",
     ".gemini/antigravity-ide/brain",
 ];
+/// Orca IDE hosts Antigravity with one root per Orca session under this
+/// home-relative directory: `<hash>/brain` plus `<hash>/conversation_summaries.db`,
+/// laid out exactly like the `~/.gemini` roots. The hash names are Orca's own
+/// and carry no meaning engram relies on, so every child directory is scanned.
+const ORCA_ROOTS: &str = ".config/orca/agy-sessions";
 const TRANSCRIPT: &str = ".system_generated/logs/transcript.jsonl";
 const TOOLS: &[&str] = &[
     "VIEW_FILE",
@@ -71,7 +78,24 @@ struct Summary {
 
 fn roots() -> Result<Vec<PathBuf>, TranscriptError> {
     let home = harness::home_dir().ok_or(TranscriptError::NoHome)?;
-    Ok(ROOTS.iter().map(|root| home.join(root)).collect())
+    let mut roots: Vec<PathBuf> = ROOTS.iter().map(|root| home.join(root)).collect();
+    let mut orca = Vec::new();
+    match std::fs::read_dir(home.join(ORCA_ROOTS)) {
+        Ok(entries) => {
+            for entry in entries {
+                let entry = entry?;
+                if entry.file_type()?.is_dir() {
+                    orca.push(entry.path().join("brain"));
+                }
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    // read_dir order is unspecified; sorting keeps by-id lookup deterministic.
+    orca.sort();
+    roots.extend(orca);
+    Ok(roots)
 }
 
 /// Decodes local file URIs; malformed escapes and nonlocal paths give no attribution.
@@ -627,6 +651,10 @@ mod tests {
             let parent = root.strip_suffix("/brain").expect("brain root");
             assert!(spec.probe.contains(&parent), "{parent} is not probed");
         }
+        assert!(
+            spec.probe.contains(&ORCA_ROOTS),
+            "{ORCA_ROOTS} is not probed"
+        );
     }
 
     #[test]

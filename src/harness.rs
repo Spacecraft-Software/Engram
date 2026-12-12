@@ -356,6 +356,8 @@ pub const ALL: &[HarnessSpec] = &[
             ".gemini/antigravity",
             ".gemini/antigravity-ide",
             ".antigravity",
+            // Antigravity hosted inside the Orca IDE, one root per Orca session.
+            ".config/orca/agy-sessions",
         ],
         sessions_dir: Some(".gemini/antigravity-cli/brain"),
         transcript: TranscriptSupport::Reader(ReaderKind::Antigravity),
