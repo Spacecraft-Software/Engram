@@ -11,6 +11,18 @@ follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Fixed
+
+- **`ingest --harness antigravity` finds sessions run inside the Orca IDE.**
+  Orca keeps each Antigravity session in its own root under
+  `~/.config/orca/agy-sessions/<hash>/`; engram now scans those too, and
+  detects an Orca-only install. Before, such a session listed
+  `sessions: []` and `latest` exited 3 (#41).
+- **The Nix package builds again on current nixos-unstable.** nixpkgs now
+  makes rusqlite link the system SQLite instead of its bundled copy, so
+  `nix build` failed with `cannot find -lsqlite3`. The package now supplies
+  SQLite.
+
 ## [0.8.0] — 2026-11-07
 
 ### Added

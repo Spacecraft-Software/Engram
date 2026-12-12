@@ -22,6 +22,7 @@
 , rustPlatform
 , fetchFromGitHub
 , texinfo
+, sqlite
   # Override to build a working tree (the flake does). When null, the tagged
   # release tarball is fetched instead.
   #
@@ -56,9 +57,14 @@ rustPlatform.buildRustPackage ({
         hash = "sha256-0W28yflPbvr8/aofd2SzPTP9O98Y7P360/d9+nB1Mhg=";
       };
 
-  # rusqlite is built with its `bundled` feature, which compiles vendored
-  # SQLite from C. buildRustPackage's stdenv already provides the toolchain --
-  # this note exists so nobody "cleans up" by adding or removing inputs for it.
+  # rusqlite asks for its `bundled` feature (vendored SQLite compiled from C),
+  # but nixpkgs' cargo-setup-hook exports LIBSQLITE3_SYS_USE_PKG_CONFIG=1,
+  # which overrides `bundled` and links the system library instead. Without
+  # SQLite here the link fails with `cannot find -lsqlite3` (seen 2026-12-12
+  # with nixos-unstable). Under an older nixpkgs that does not export the
+  # variable, `bundled` wins and this input is simply unused, so it is safe
+  # either way. Do not remove it to "clean up".
+  buildInputs = [ sqlite ];
 
   nativeBuildInputs = [ texinfo ];
 
