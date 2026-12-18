@@ -3551,7 +3551,7 @@ fn install_without_hooks_never_touches_settings() {
     assert!(predicate::path::missing().eval(&home.join(".claude/settings.json")));
 }
 
-/// The MCP ledger is stated in four places — the manual, `CLAUDE.md`, the
+/// The MCP ledger is stated in four places — the manual, `AGENTS.md`, the
 /// module doc, and `describe`. This pins the machine-readable one so a
 /// forgotten eleventh tool fails a test rather than quietly doubling every
 /// conversation's schema cost.

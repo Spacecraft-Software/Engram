@@ -10,9 +10,9 @@ version = 1
 #
 # `precedence = "override"` is load-bearing, not boilerplate:
 #
-#   1. README.md and CLAUDE.md quote the SPDX header convention inside fenced
-#      code blocks. Without an override, REUSE parses those examples as those
-#      files' own license declarations.
+#   1. README.md quotes the SPDX header convention inside fenced code blocks.
+#      Without an override, REUSE parses those examples as that file's own
+#      license declaration.
 #   2. It normalises the copyright line. Source headers carry the shorter
 #      "2026 Mohamed Hammad & Spacecraft Software"; this restates the canonical
 #      contactable form in one place rather than churning every .rs file.

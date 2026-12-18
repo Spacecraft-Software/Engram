@@ -1398,9 +1398,8 @@ Four invariants worth not breaking:
 @cindex sync, as delivery
 @emph{Sync is the delivery mechanism, not an export.}  A row in SQLite
 never reaches a model's context.  Rendering into @file{AGENTS.md} ---
-the file harnesses auto-load, and that Claude Code reaches through the
-@code{@@AGENTS.md} import in its @file{CLAUDE.md} (Steelbore Standard
-§5.7) --- is what makes a rule take effect.
+the one context file every harness auto-loads, Claude Code included
+(Steelbore Standard §5.7) --- is what makes a rule take effect.
 
 @item
 @emph{The rendered block is a pure function of the rules.}  No
