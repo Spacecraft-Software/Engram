@@ -91,7 +91,7 @@ engram rule sync [--scope S] [--file PATH]... [--dry-run]
   mis-filing, and the response said `git-root` while doing it. Under MCP this resolves
   against the *server process's* cwd — pass `scope` explicitly for a shared server.
 - **`sync` is the delivery step.** `rule add` only writes SQLite; nothing reads
-  SQLite. Rendering into `AGENTS.md`/`CLAUDE.md` is what makes a rule take effect.
+  SQLite. Rendering into `AGENTS.md` is what makes a rule take effect.
   Both surfaces return a `next_step` saying so.
 - **Sentinels:** `<!-- engram:rules:begin ... -->` / `<!-- engram:rules:end -->`.
   Only that region is rewritten; everything else in the file is preserved. Rule
@@ -189,7 +189,7 @@ curl -s -H "Authorization: Bearer $T" "localhost:8420/v1/memory/recall?scope=x&l
 - `rule list [--scope <id>] [--include-retired]` — rules in effect, ordered by id
 - `rule retire --id <kebab-id> [--scope <id>]` — withdraw a rule (tombstone; re-adding reinstates)
 - `rule purge --id <kebab-id> [--scope <id>] --yes [--dry-run]` — permanently delete a **retired** rule's row (the one true delete; CLI-only — destructive ops are not agent-invocable)
-- `rule sync [--scope <id>] [--file <path>]... [--dry-run]` — render rules into `AGENTS.md`/`CLAUDE.md`
+- `rule sync [--scope <id>] [--file <path>]... [--dry-run]` — render rules into `AGENTS.md`
 - `install [--harness <name>]... [--db-path <path>] [--list] [--dry-run] [--force]` — write engram's slash commands (`/engram-save-chat`, `/engram-ingest`, `/engram-context`) into each detected harness's own command directory. **Start with `--list`.** Only *detected* harnesses are written to (engram never `mkdir`s a home for software you don't have), only files carrying engram's banner are overwritten (`--force` overrides, and a hand-written file is reported `skipped` with a reason), and nothing is deleted. Idempotent by byte comparison — a second run reports every file `unchanged` and does not touch mtimes. **CLI-only, never an HTTP route** (see below)
 - `mcp` — run as MCP server (stdio)
 - `serve [--addr <ip:port>]` — run HTTP server (default `127.0.0.1:8420`)
